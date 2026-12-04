@@ -57,41 +57,41 @@ class AdminStore:
             db.close()
 
     def add_document(self, title, source_type, content):
-        with self.connect() as db:
+        with self.session() as db:
             cur = db.execute("INSERT INTO documents(title, source_type, content) VALUES(?,?,?)",
                              (title, source_type, content))
             return cur.lastrowid
 
     def delete_document(self, document_id):
-        with self.connect() as db:
+        with self.session() as db:
             cur = db.execute("DELETE FROM documents WHERE id=?", (document_id,))
             return cur.rowcount > 0
 
     def list_documents(self):
-        with self.connect() as db:
+        with self.session() as db:
             return [dict(r) for r in db.execute(
                 "SELECT id,title,source_type,created_at,length(content) AS characters FROM documents ORDER BY id DESC"
             )]
 
     def document_chunks(self):
-        with self.connect() as db:
+        with self.session() as db:
             return [dict(r) for r in db.execute(
                 "SELECT id,title,source_type,content FROM documents ORDER BY id"
             )]
 
     def record_visit(self, visitor_hash):
-        with self.connect() as db:
+        with self.session() as db:
             db.execute("INSERT OR IGNORE INTO visits(visitor_hash) VALUES(?)", (visitor_hash,))
 
     def visit_stats(self):
-        with self.connect() as db:
+        with self.session() as db:
             total = db.execute("SELECT COUNT(*) FROM visits").fetchone()[0]
             today = db.execute("SELECT COUNT(*) FROM visits WHERE date(first_seen)=date('now')").fetchone()[0]
             return {"unique_visitors": total, "today": today}
 
     def get_interface(self):
         import json
-        with self.connect() as db:
+        with self.session() as db:
             row = db.execute("SELECT settings_json FROM interface_settings WHERE id=1").fetchone()
             return json.loads(row[0]) if row else dict(DEFAULT_INTERFACE)
 
@@ -99,7 +99,7 @@ class AdminStore:
         import json
         clean = {k: str(settings.get(k, DEFAULT_INTERFACE[k])).strip()[:2000]
                  for k in DEFAULT_INTERFACE}
-        with self.connect() as db:
+        with self.session() as db:
             db.execute("UPDATE interface_settings SET settings_json=? WHERE id=1",
                        (json.dumps(clean, ensure_ascii=False),))
         return clean
