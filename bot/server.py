@@ -55,7 +55,9 @@ dedupe = handlers.Dedupe()
 
 
 def admin_ok(request: Request) -> bool:
-    """Authentifie les routes d'administration via Authorization: Bearer."""
+    """Accepte une session à rôle valide ou, temporairement, l'ancienne clé Bearer."""
+    if current_admin(request):
+        return True
     if not ADMIN_KEY:
         return False
     authorization = request.headers.get("Authorization", "")
@@ -171,7 +173,7 @@ def health():
 # ------------------------------------------------------------------ Accès administratifs à deux rôles
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
 SESSION_COOKIE = "code_numerique_admin"
-SESSION_TTL = 8 * 60 * 60
+SESSION_TTL = 8 * 60 * 60\nadmin_login_throttle = handlers.Throttle(limit=5, window=300)
 
 def verify_password(password: str, encoded: str) -> bool:
     try:
@@ -226,7 +228,7 @@ def admin_page():
     return FileResponse(HERE / "static" / "admin.html")
 
 @app.post("/api/admin/login")
-def admin_login(body: AdminLogin, response: Response):
+def admin_login(body: AdminLogin, request: Request, response: Response):
     if not SESSION_SECRET:
         return JSONResponse({"error": "Authentification non configurée sur le serveur."}, status_code=503)
     accounts = [
@@ -236,7 +238,7 @@ def admin_login(body: AdminLogin, response: Response):
     for role, username, password_hash in accounts:
         if username and password_hash and hmac.compare_digest(body.username, username) and verify_password(body.password, password_hash):
             response.set_cookie(SESSION_COOKIE, make_admin_cookie(username, role),
-                httponly=True, secure=True, samesite="strict", max_age=SESSION_TTL, path="/")
+                httponly=True, secure=(request.url.scheme == "https"), samesite="strict", max_age=SESSION_TTL, path="/")
             return {"ok": True, "role": role, "username": username}
     return JSONResponse({"error": "Identifiants incorrects."}, status_code=401)
 
