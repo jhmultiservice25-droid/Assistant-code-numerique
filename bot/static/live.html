@@ -11,26 +11,64 @@
   .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2vh 2vw;margin-bottom:2vh}
   .q{font-weight:700;font-size:clamp(1.1rem,2.2vw,2rem);margin-bottom:.5em} .a{font-size:clamp(1rem,1.9vw,1.7rem);line-height:1.4;white-space:pre-wrap}
   .tag{font-size:.8rem;color:var(--muted);margin-top:.6em} .empty{color:var(--muted);font-size:1.4rem}
+  .error{color:#fca5a5;font-size:1rem;margin:1rem 0}
 </style>
 </head>
 <body>
 <h1>Posez votre question à l'assistant du Code du numérique</h1>
 <div class="sub" id="cta">Scannez le QR code ou écrivez sur WhatsApp — les questions s'affichent ici en direct.</div>
+<div id="status" class="sub"></div>
 <div id="list"><div class="empty">En attente de la première question…</div></div>
 <script>
-const key = new URLSearchParams(location.search).get('key') || '';
-const list = document.getElementById('list'); let last = '';
-function esc(t){return t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+const list = document.getElementById('list');
+const status = document.getElementById('status');
+let last = '';
+let adminToken = sessionStorage.getItem('codeNumeriqueAdminToken') || '';
+
+function esc(t){return String(t ?? '').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function askForToken(){
+  const token = window.prompt("Accès administrateur : entrez la clé ADMIN_KEY.");
+  if (!token) {
+    status.textContent = "Authentification requise pour afficher les questions.";
+    return false;
+  }
+  adminToken = token.trim();
+  sessionStorage.setItem('codeNumeriqueAdminToken', adminToken);
+  return Boolean(adminToken);
+}
+
 async function tick(){
+  if (!adminToken && !askForToken()) return;
   try{
-    const r = await fetch('/api/live?n=4&key=' + encodeURIComponent(key)); if(!r.ok) return;
-    const rows = (await r.json()).reverse(); const sig = JSON.stringify(rows); if(sig === last) return; last = sig;
+    const r = await fetch('/api/live?n=4', {
+      headers: { 'Authorization': 'Bearer ' + adminToken },
+      cache: 'no-store'
+    });
+    if (r.status === 403) {
+      sessionStorage.removeItem('codeNumeriqueAdminToken');
+      adminToken = '';
+      status.textContent = "Clé refusée. Rechargez la page pour réessayer.";
+      return;
+    }
+    if (!r.ok) {
+      status.textContent = "Impossible de charger les questions (erreur " + r.status + ").";
+      return;
+    }
+    status.textContent = '';
+    const rows = (await r.json()).reverse();
+    const sig = JSON.stringify(rows);
+    if(sig === last) return;
+    last = sig;
     list.innerHTML = rows.length ? rows.map(x => '<div class="item"><div class="q">❓ ' + esc(x.q) + '</div><div class="a">' +
       esc(x.a).replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>') + '</div><div class="tag">' + (x.channel==='whatsapp'?'via WhatsApp':'via le web') + '</div></div>').join('') :
       '<div class="empty">En attente de la première question…</div>';
-  }catch(e){}
+  }catch(e){
+    status.textContent = "Connexion interrompue. Nouvelle tentative automatique…";
+  }
 }
-tick(); setInterval(tick, 3000);
+tick();
+setInterval(tick, 3000);
 </script>
 </body>
 </html>
