@@ -1,6 +1,7 @@
 """Stockage persistant des documents administratifs, visites et réglages de l'interface."""
 import hashlib
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -10,7 +11,9 @@ DEFAULT_INTERFACE = {
     "title": "Assistant du Code du numérique de la RDC",
     "subtitle": "Obtenez des explications accessibles sur le Code du numérique et les textes de référence liés à la transformation numérique en République démocratique du Congo.",
     "about": "Un outil d’orientation qui facilite la compréhension du Code du numérique et des ressources documentaires nationales relatives au numérique.",
-    "disclaimer": "Les réponses sont fournies à titre informatif. Elles ne remplacent ni un avis juridique, ni une décision officielle de l’administration."
+    "disclaimer": "Les réponses sont fournies à titre informatif. Elles ne remplacent ni un avis juridique, ni une décision officielle de l’administration.",
+    "primary_color": "#073b83",
+    "accent_color": "#f2c230"
 }
 
 class AdminStore:
@@ -111,6 +114,9 @@ class AdminStore:
         import json
         clean = {k: str(settings.get(k, DEFAULT_INTERFACE[k])).strip()[:2000]
                  for k in DEFAULT_INTERFACE}
+        for color_key in ("primary_color", "accent_color"):
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", clean[color_key]):
+                clean[color_key] = DEFAULT_INTERFACE[color_key]
         with self.session() as db:
             db.execute("UPDATE interface_settings SET settings_json=? WHERE id=1",
                        (json.dumps(clean, ensure_ascii=False),))
