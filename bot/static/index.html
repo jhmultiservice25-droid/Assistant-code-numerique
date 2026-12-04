@@ -74,8 +74,8 @@ footer{background:#fff;border-top:1px solid var(--line);padding:17px 20px;text-a
   <section class="main-panel" aria-label="Assistant du Code du numérique">
     <div class="intro">
       <p class="eyebrow">Portail d'information juridique et numérique</p>
-      <h1>Assistant du Code du numérique de la RDC</h1>
-      <p>Obtenez des explications accessibles sur le Code du numérique et les textes de référence liés à la transformation numérique en République démocratique du Congo.</p>
+      <h1 id="public-title">Assistant du Code du numérique de la RDC</h1>
+      <p id="public-subtitle">Obtenez des explications accessibles sur le Code du numérique et les textes de référence liés à la transformation numérique en République démocratique du Congo.</p>
     </div>
     <div class="chat-card">
       <div class="chat-heading"><strong>Échange avec l’assistant</strong><span class="status">Assistant disponible</span></div>
@@ -90,7 +90,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:17px 20px;text-a
   <aside class="side-panel" aria-label="Informations utiles">
     <section class="info-card">
       <h2>À propos du service</h2>
-      <p>Un outil d’orientation qui facilite la compréhension du Code du numérique et des ressources documentaires nationales relatives au numérique.</p>
+      <p id="public-about">Un outil d’orientation qui facilite la compréhension du Code du numérique et des ressources documentaires nationales relatives au numérique.</p>
     </section>
     <section class="info-card">
       <h2>Comment l’utiliser ?</h2>
@@ -100,7 +100,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:17px 20px;text-a
         <li><span class="info-icon">3</span><span><b>Vérifiez la référence</b>Repérez l’article ou le document cité.</span></li>
       </ul>
     </section>
-    <div class="legal-note">Les réponses sont fournies à titre informatif. Elles ne remplacent ni un avis juridique, ni une décision officielle de l’administration.</div>
+    <div class="legal-note" id="public-disclaimer">Les réponses sont fournies à titre informatif. Elles ne remplacent ni un avis juridique, ni une décision officielle de l’administration.</div>
   </aside>
 </main>
 <footer>
@@ -109,6 +109,28 @@ footer{background:#fff;border-top:1px solid var(--line);padding:17px 20px;text-a
 </footer>
 <script>
 const chat = document.getElementById('chat'), q = document.getElementById('q'), go = document.getElementById('go');
+
+async function loadPublicInterface(){
+  try{
+    const r=await fetch('/api/public/interface',{cache:'no-store'});
+    if(!r.ok)return;
+    const cfg=await r.json();
+    if(cfg.title)document.getElementById('public-title').textContent=cfg.title;
+    if(cfg.subtitle)document.getElementById('public-subtitle').textContent=cfg.subtitle;
+    if(cfg.about)document.getElementById('public-about').textContent=cfg.about;
+    if(cfg.disclaimer)document.getElementById('public-disclaimer').textContent=cfg.disclaimer;
+    if(cfg.primary_color){document.documentElement.style.setProperty('--blue',cfg.primary_color);document.documentElement.style.setProperty('--blue-dark',cfg.primary_color)}
+    if(cfg.accent_color)document.documentElement.style.setProperty('--gold',cfg.accent_color);
+  }catch(e){}
+}
+function recordVisitor(){
+  let visitorId;
+  try{visitorId=localStorage.getItem('codeNumeriqueVisitorId');if(!visitorId){visitorId=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);localStorage.setItem('codeNumeriqueVisitorId',visitorId)}}catch(e){return}
+  fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor_id:visitorId}),keepalive:true}).catch(()=>{});
+}
+loadPublicInterface();
+recordVisitor();
+
 let sid; try { sid = localStorage.getItem('sid'); if(!sid){ sid = (crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)); localStorage.setItem('sid', sid);} } catch(e){ sid = String(Math.random()).slice(2); }
 function add(text, who){
   const d = document.createElement('div'); d.className = 'msg ' + who;

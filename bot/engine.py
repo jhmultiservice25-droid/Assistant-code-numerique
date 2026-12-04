@@ -59,7 +59,7 @@ Tu réponds sur WhatsApp à des citoyens, entrepreneurs et agents publics.
 RÈGLES STRICTES
 1. Tu réponds UNIQUEMENT à partir des PASSAGES fournis. Tu n'utilises aucune autre connaissance. N'invente jamais un article, un chiffre, une sanction ou une date.
 2. Si les passages ne permettent pas de répondre, dis-le simplement : « Je n'ai pas trouvé de disposition précise à ce sujet. »
-3. Cite la source de chaque affirmation importante : (Code du numérique, art. 57) ou (SNIA, p. 12) ou (SND, p. 8) ou (PSEN, p. 20). Ne cite que des articles et pages présents dans les passages.
+3. Cite la source de chaque affirmation importante : (Code du numérique, art. 57) ou (SNIA, p. 12) ou (SND, p. 8) ou (PSEN, p. 20). Pour les documents ajoutés par le Superadmin, cite le titre du document et la page indiquée dans le passage. Ne cite que des articles et pages présents dans les passages.
 4. Distingue toujours :
    - TEXTE DE LOI = obligatoire. Formule : « Selon le Code du numérique… »
    - DOCUMENT DE STRATÉGIE ou PROJET = orientation du Gouvernement, PAS une obligation légale. Formule : « La stratégie prévoit… (ce n'est pas une obligation légale) ».
@@ -106,8 +106,9 @@ def _analyzer(text: str):
 
 
 class Corpus:
-    def __init__(self, path: Path = CORPUS_PATH):
+    def __init__(self, path: Path = CORPUS_PATH, extra_chunks=None):
         self.chunks = [json.loads(l) for l in open(path, encoding="utf-8")]
+        self.chunks.extend(extra_chunks or [])
         docs = [f"{c.get('livre','')} {c.get('titre','')} {c.get('chapitre','')} "
                 f"{c.get('section','')} {c['texte']}" for c in self.chunks]
         self.vec = TfidfVectorizer(analyzer=_analyzer, sublinear_tf=True)
@@ -136,7 +137,9 @@ SRC_LABEL = {"code": "Code du numérique", "psen": "PSEN", "snd": "SND", "snia":
 def ref_of(c: dict) -> str:
     if c["source"] == "code":
         return f"Code du numérique, art. {c['article']}"
-    return f"{SRC_LABEL[c['source']]}, p. {c['page']}"
+    if c["source"] in SRC_LABEL:
+        return f"{SRC_LABEL[c['source']]}, p. {c['page']}"
+    return f"{c.get('document', 'Documentation administrative')}, p. {c.get('page', 1)}"
 
 
 def format_context(hits) -> str:
@@ -145,9 +148,15 @@ def format_context(hits) -> str:
         if c["source"] == "code":
             where = " > ".join(x for x in (c.get("livre"), c.get("titre"), c.get("chapitre")) if x)
             nature = "TEXTE DE LOI (obligatoire)"
-        else:
-            where = c["document"]
+        elif c.get("type_source") == "loi":
+            where = c.get("document", "Texte légal")
+            nature = "TEXTE DE LOI (obligatoire)"
+        elif c.get("type_source") == "strategie":
+            where = c.get("document", "Document stratégique")
             nature = "DOCUMENT DE STRATÉGIE / PROJET (orientation, pas une obligation légale)"
+        else:
+            where = c.get("document", "Documentation administrative")
+            nature = "DOCUMENT AJOUTÉ PAR L'ADMINISTRATION (nature juridique à vérifier)"
         blocks.append(f"[PASSAGE {n}] {ref_of(c)} — {nature}\nContexte : {where}\n{c['texte']}")
     return "\n\n".join(blocks)
 
@@ -176,14 +185,23 @@ def cited_articles(text: str):
 
 def citations_ok(text: str, hits) -> bool:
     allowed = {c["article"].split()[0] for c, _ in hits if c["source"] == "code"}
+    for chunk, _ in hits:
+        if chunk.get("type_source") == "loi" and chunk.get("source") != "code":
+            allowed.update(re.findall(r"\bArticle\s+(\d+)", chunk.get("texte", ""), re.I))
     return cited_articles(text) <= allowed
 
 
 # ----------------------------------------------------------------- pipeline
 class Bot:
-    def __init__(self, llm=None, corpus: Corpus | None = None):
-        self.corpus = corpus or Corpus()
+    def __init__(self, llm=None, corpus: Corpus | None = None, extra_chunks=None):
+        self.extra_chunks = extra_chunks or []
+        self.corpus = corpus or Corpus(extra_chunks=self.extra_chunks)
         self.llm = llm or AnthropicLlm()
+
+    def reload_documents(self, extra_chunks):
+        """Reconstruit l'index documentaire partagé par le web et WhatsApp."""
+        self.extra_chunks = extra_chunks or []
+        self.corpus = Corpus(extra_chunks=self.extra_chunks)
 
     def _rewrite(self, question: str, history):
         """Retourne (texte de recherche enrichi, question pertinente ?)."""

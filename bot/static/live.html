@@ -50,22 +50,12 @@ footer{border-top:1px solid var(--line);background:#fff;text-align:center;paddin
 const list = document.getElementById('list');
 const status = document.getElementById('status');
 let last = '';
-let adminToken = sessionStorage.getItem('codeNumeriqueAdminToken') || '';
 function esc(t){return String(t ?? '').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
-function askForToken(){
-  const token = window.prompt("Accès administrateur : entrez la clé ADMIN_KEY.");
-  if (!token) { status.textContent = "Authentification requise pour afficher les questions."; return false; }
-  adminToken = token.trim();
-  sessionStorage.setItem('codeNumeriqueAdminToken', adminToken);
-  return Boolean(adminToken);
-}
 async function tick(){
-  if (!adminToken && !askForToken()) return;
   try{
-    const r = await fetch('/api/live?n=4', {headers:{'Authorization':'Bearer '+adminToken},cache:'no-store'});
+    const r = await fetch('/api/live?n=4', {credentials:'same-origin',cache:'no-store'});
     if (r.status === 403) {
-      sessionStorage.removeItem('codeNumeriqueAdminToken'); adminToken = '';
-      status.textContent = "Clé refusée. Rechargez la page pour réessayer."; return;
+      status.textContent = "Accès réservé. Connectez-vous d'abord sur /admin avec un compte autorisé."; return;
     }
     if (!r.ok) { status.textContent = "Impossible de charger les questions (erreur "+r.status+")."; return; }
     status.textContent = '';

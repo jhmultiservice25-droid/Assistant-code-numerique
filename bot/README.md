@@ -58,3 +58,19 @@ Dans *API Setup* → *Ajouter un numéro de téléphone*. Le numéro **ne doit p
 - Il vérifie que les articles cités existent dans les passages retrouvés ; sinon il refuse de répondre plutôt que d'inventer.
 - Les questions sont enregistrées **sans numéro de téléphone** (empreinte irréversible). Sur Render, ce journal est effacé à chaque nouveau déploiement : sauvegardez-le avant (via `/admin/questions`).
 - Messages vocaux et langues locales ne sont pas encore pris en charge.
+
+
+## Administration sécurisée (deux rôles)
+
+Le tableau de bord est accessible à `/admin`.
+
+- **Superadmin** : ajoute, remplace et supprime les documents PDF/TXT de la base documentaire. Après chaque modification, le moteur de recherche documentaire est reconstruit immédiatement ; le chatbot du site et le webhook WhatsApp utilisent le même index.
+- **Admin** : consulte les statistiques de visiteurs et modifie les textes et les couleurs principales de l'interface publique. Il ne peut ni ajouter ni supprimer de documents.
+- Les mots de passe ne sont jamais enregistrés en clair. Les variables `SUPERADMIN_PASSWORD_HASH` et `ADMIN_PASSWORD_HASH` contiennent des empreintes PBKDF2-SHA256 (600 000 itérations). Les sessions sont signées par `SESSION_SECRET` et stockées dans un cookie HttpOnly, Secure et SameSite=Strict.
+- Les visiteurs sont comptés par identifiant aléatoire anonyme ; aucune adresse IP n'est enregistrée par cette fonctionnalité.
+- Le stockage SQLite doit rester sur le disque persistant Render (`/var/data/admin.db`). Ne supprimez pas ce disque lors d'une mise à jour.
+
+### Variables Render à configurer
+`SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD_HASH`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`. Render génère automatiquement `SESSION_SECRET`. Le fichier `render.yaml` configure un disque persistant de 1 Go.
+
+**Limites connues :** les PDF scannés (images sans couche texte) nécessitent un OCR et ne sont pas importés par cette version. Les statistiques historiques de visiteurs commencent à partir de l'activation de cette fonctionnalité. Les questions affichées dans le compteur dépendent du journal existant, qui n'est pas encore stocké sur le disque persistant.
