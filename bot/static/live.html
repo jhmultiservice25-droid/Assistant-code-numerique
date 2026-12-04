@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écran live – Assistant Code du numérique</title>
+<style>
+  :root{--bg:#1c1410;--card:#2a1f18;--ink:#fff7ed;--muted:#c9b8a6;--accent:#fb923c;--line:#5a3d28}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:3vh 4vw;min-height:100vh}
+  h1{font-size:clamp(1.2rem,2.4vw,2rem);margin:0 0 .3em;color:var(--accent)} .sub{color:var(--muted);font-size:clamp(.9rem,1.5vw,1.2rem);margin-bottom:2vh}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2vh 2vw;margin-bottom:2vh}
+  .q{font-weight:700;font-size:clamp(1.1rem,2.2vw,2rem);margin-bottom:.5em} .a{font-size:clamp(1rem,1.9vw,1.7rem);line-height:1.4;white-space:pre-wrap}
+  .tag{font-size:.8rem;color:var(--muted);margin-top:.6em} .empty{color:var(--muted);font-size:1.4rem}
+</style>
+</head>
+<body>
+<h1>Posez votre question à l'assistant du Code du numérique</h1>
+<div class="sub" id="cta">Scannez le QR code ou écrivez sur WhatsApp — les questions s'affichent ici en direct.</div>
+<div id="list"><div class="empty">En attente de la première question…</div></div>
+<script>
+const key = new URLSearchParams(location.search).get('key') || '';
+const list = document.getElementById('list'); let last = '';
+function esc(t){return t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+async function tick(){
+  try{
+    const r = await fetch('/api/live?n=4&key=' + encodeURIComponent(key)); if(!r.ok) return;
+    const rows = (await r.json()).reverse(); const sig = JSON.stringify(rows); if(sig === last) return; last = sig;
+    list.innerHTML = rows.length ? rows.map(x => '<div class="item"><div class="q">❓ ' + esc(x.q) + '</div><div class="a">' +
+      esc(x.a).replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>') + '</div><div class="tag">' + (x.channel==='whatsapp'?'via WhatsApp':'via le web') + '</div></div>').join('') :
+      '<div class="empty">En attente de la première question…</div>';
+  }catch(e){}
+}
+tick(); setInterval(tick, 3000);
+</script>
+</body>
+</html>

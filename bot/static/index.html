@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant du Code du numérique – RDC</title>
+<style>
+  :root{--bg:#fff7ed;--card:#ffffff;--ink:#1f2937;--muted:#6b7280;--accent:#ea580c;--accent-ink:#ffffff;--user:#ffedd5;--line:#fed7aa}
+  @media (prefers-color-scheme: dark){:root{--bg:#1c1410;--card:#2a1f18;--ink:#f5efe9;--muted:#b8a999;--accent:#fb923c;--accent-ink:#1c1410;--user:#4a2e1b;--line:#5a3d28}}
+  *{box-sizing:border-box} html,body{height:100%;margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+  header{padding:14px 16px;border-bottom:1px solid var(--line)}
+  header h1{font-size:1.05rem;margin:0} header p{margin:2px 0 0;font-size:.82rem;color:var(--muted)}
+  #chat{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:88%;padding:10px 13px;border-radius:14px;line-height:1.45;font-size:.95rem;white-space:pre-wrap;word-wrap:break-word}
+  .bot{background:var(--card);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+  .me{background:var(--user);align-self:flex-end;border-bottom-right-radius:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 8px}
+  .chip{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:7px 12px;font-size:.82rem;cursor:pointer}
+  form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+  input{flex:1;padding:12px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1rem}
+  button.send{background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:0 20px;font-weight:600;font-size:1rem;cursor:pointer}
+  button:disabled{opacity:.5}
+  footer{padding:6px 14px 12px;font-size:.72rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Assistant du Code du numérique de la RDC</h1>
+  <p>Posez votre question. Je cite l'article ou la page.</p>
+</header>
+<div id="chat" aria-live="polite"></div>
+<div class="chips" id="chips"></div>
+<form id="f">
+  <input id="q" autocomplete="off" placeholder="Votre question…" maxlength="600" aria-label="Votre question">
+  <button class="send" id="go" type="submit">Envoyer</button>
+</form>
+<footer>Information générale : ne remplace ni un avocat ni une décision de l'administration. Questions enregistrées de façon anonyme.</footer>
+<script>
+const chat = document.getElementById('chat'), q = document.getElementById('q'), go = document.getElementById('go');
+let sid; try { sid = localStorage.getItem('sid'); if(!sid){ sid = (crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)); localStorage.setItem('sid', sid);} } catch(e){ sid = String(Math.random()).slice(2); }
+function add(text, who){
+  const d = document.createElement('div'); d.className = 'msg ' + who;
+  // gras WhatsApp *texte* -> <strong>, après échappement
+  const esc = text.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  d.innerHTML = esc.replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>').replace(/_([^_\n]+)_/g, '<em>$1</em>');
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
+}
+async function ask(text){
+  if(!text.trim()) return;
+  add(text, 'me'); q.value = ''; go.disabled = true;
+  const wait = add('…', 'bot');
+  try{
+    const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message:text, session_id:sid})});
+    const j = await r.json(); wait.remove(); add(j.reply || 'Erreur, réessayez.', 'bot');
+  }catch(e){ wait.remove(); add('Connexion impossible. Réessayez dans un instant.', 'bot'); }
+  go.disabled = false; q.focus();
+}
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); ask(q.value); });
+['Quelles sont les règles pour la signature électronique ?','Puis-je me rétracter après un achat en ligne ?','Que dit le Code sur les données personnelles ?','Que prévoit la stratégie nationale sur l’intelligence artificielle ?']
+ .forEach(t => { const b = document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=t; b.onclick=()=>ask(t); document.getElementById('chips').appendChild(b); });
+ask('bonjour');
+</script>
+</body>
+</html>

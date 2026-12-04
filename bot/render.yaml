@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: assistant-code-numerique
+    runtime: python
+    plan: starter            # le plan gratuit s'endort : à éviter pour le festival
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: PHONE_NUMBER_ID
+        sync: false
+      - key: VERIFY_TOKEN
+        sync: false
+      - key: APP_SECRET
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: USER_SALT
+        generateValue: true
