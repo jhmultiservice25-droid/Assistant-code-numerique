@@ -1,14 +1,19 @@
 """Serveur : page de chat web, webhook WhatsApp, écran de projection, outils d'administration."""
+import base64
+import hashlib
 import hmac
+import json
 import os
+import time
 from pathlib import Path
 
 import httpx
-from fastapi import BackgroundTasks, FastAPI, Request
+from fastapi import BackgroundTasks, FastAPI, Request, UploadFile, File, Form, Response
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 
 import handlers
+import admin_store
 from engine import Bot
 
 HERE = Path(__file__).parent
@@ -20,7 +25,30 @@ ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
 GRAPH_VERSION = os.environ.get("GRAPH_VERSION", "v21.0")  # à vérifier dans la console Meta
 
 app = FastAPI(title="Assistant Code du numérique RDC")
-bot = Bot()                       # charge le corpus et construit l'index au démarrage
+store = admin_store.AdminStore()
+
+def load_admin_chunks():
+    chunks = []
+    for doc in store.document_chunks():
+        try:
+            pages = json.loads(doc["content"])
+        except (TypeError, json.JSONDecodeError):
+            pages = [doc["content"]]
+        for page_number, page_text in enumerate(pages, 1):
+            words = page_text.split()
+            for part_number, start in enumerate(range(0, len(words), 300), 1):
+                part = " ".join(words[start:start + 300]).strip()
+                if part:
+                    chunks.append({
+                        "id": f"admin-{doc['id']}-{page_number}-{part_number}",
+                        "source": "admin", "type_source": doc["source_type"],
+                        "document": doc["title"], "article": "",
+                        "livre": "", "titre": "", "chapitre": "", "section": "",
+                        "page": page_number, "texte": part
+                    })
+    return chunks
+
+bot = Bot(extra_chunks=load_admin_chunks())  # index partagé par le web et WhatsApp
 sessions = handlers.Sessions()
 throttle = handlers.Throttle(limit=10, window=60)
 dedupe = handlers.Dedupe()
@@ -138,3 +166,163 @@ def admin_questions(request: Request, n: int = 200, only: str = ""):
 @app.get("/health")
 def health():
     return {"ok": True, "chunks": len(bot.corpus.chunks)}
+
+
+# ------------------------------------------------------------------ Accès administratifs à deux rôles
+SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
+SESSION_COOKIE = "code_numerique_admin"
+SESSION_TTL = 8 * 60 * 60
+
+def verify_password(password: str, encoded: str) -> bool:
+    try:
+        algorithm, iterations, salt, expected = encoded.split("$", 3)
+        if algorithm != "pbkdf2_sha256" or int(iterations) < 300000:
+            return False
+        salt_bytes = base64.urlsafe_b64decode(salt + "=" * (-len(salt) % 4))
+        expected_bytes = base64.urlsafe_b64decode(expected + "=" * (-len(expected) % 4))
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode(), salt_bytes, int(iterations), dklen=len(expected_bytes))
+        return hmac.compare_digest(actual, expected_bytes)
+    except (ValueError, TypeError):
+        return False
+
+def make_admin_cookie(username: str, role: str) -> str:
+    payload = base64.urlsafe_b64encode(json.dumps(
+        {"u": username, "r": role, "exp": int(time.time()) + SESSION_TTL},
+        separators=(",", ":")
+    ).encode()).decode().rstrip("=")
+    signature = hmac.new(SESSION_SECRET.encode(), payload.encode(), hashlib.sha256).digest()
+    return payload + "." + base64.urlsafe_b64encode(signature).decode().rstrip("=")
+
+def current_admin(request: Request):
+    if not SESSION_SECRET:
+        return None
+    token = request.cookies.get(SESSION_COOKIE, "")
+    try:
+        payload, supplied = token.split(".", 1)
+        expected = hmac.new(SESSION_SECRET.encode(), payload.encode(), hashlib.sha256).digest()
+        supplied_bytes = base64.urlsafe_b64decode(supplied + "=" * (-len(supplied) % 4))
+        if not hmac.compare_digest(expected, supplied_bytes):
+            return None
+        raw = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+        data = json.loads(raw)
+        if int(data.get("exp", 0)) < int(time.time()) or data.get("r") not in ("superadmin", "admin"):
+            return None
+        return {"username": data.get("u", ""), "role": data["r"]}
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+def require_role(request: Request, roles):
+    user = current_admin(request)
+    if not user or user["role"] not in roles:
+        return None
+    return user
+
+class AdminLogin(BaseModel):
+    username: str
+    password: str
+
+@app.get("/admin")
+def admin_page():
+    return FileResponse(HERE / "static" / "admin.html")
+
+@app.post("/api/admin/login")
+def admin_login(body: AdminLogin, response: Response):
+    if not SESSION_SECRET:
+        return JSONResponse({"error": "Authentification non configurée sur le serveur."}, status_code=503)
+    accounts = [
+        ("superadmin", os.environ.get("SUPERADMIN_USERNAME", ""), os.environ.get("SUPERADMIN_PASSWORD_HASH", "")),
+        ("admin", os.environ.get("ADMIN_USERNAME", ""), os.environ.get("ADMIN_PASSWORD_HASH", ""))
+    ]
+    for role, username, password_hash in accounts:
+        if username and password_hash and hmac.compare_digest(body.username, username) and verify_password(body.password, password_hash):
+            response.set_cookie(SESSION_COOKIE, make_admin_cookie(username, role),
+                httponly=True, secure=True, samesite="strict", max_age=SESSION_TTL, path="/")
+            return {"ok": True, "role": role, "username": username}
+    return JSONResponse({"error": "Identifiants incorrects."}, status_code=401)
+
+@app.post("/api/admin/logout")
+def admin_logout(response: Response):
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=True, samesite="strict")
+    return {"ok": True}
+
+@app.get("/api/admin/me")
+def admin_me(request: Request):
+    user = current_admin(request)
+    if not user:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    return user
+
+@app.get("/api/admin/stats")
+def admin_stats(request: Request):
+    if not require_role(request, ("admin", "superadmin")):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    stats = store.visit_stats()
+    logs = handlers.read_log(100000)
+    stats["questions_total"] = sum(1 for row in logs if row.get("kind") in ("answer", "not_found", "out_of_scope"))
+    return stats
+
+@app.post("/api/visit")
+def record_public_visit(body: dict):
+    visitor_id = str(body.get("visitor_id", ""))[:100]
+    if len(visitor_id) < 16:
+        return JSONResponse({"error": "invalid visitor id"}, status_code=400)
+    store.record_visit(admin_store.visitor_fingerprint(visitor_id))
+    return {"ok": True}
+
+@app.get("/api/public/interface")
+def public_interface():
+    return store.get_interface()
+
+@app.put("/api/admin/interface")
+def update_interface(request: Request, body: dict):
+    if not require_role(request, ("admin", "superadmin")):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    return store.set_interface(body)
+
+@app.get("/api/admin/documents")
+def admin_documents(request: Request):
+    if not require_role(request, ("superadmin",)):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    return store.list_documents()
+
+@app.post("/api/admin/documents")
+async def add_admin_document(
+    request: Request,
+    title: str = Form(...),
+    source_type: str = Form("documentation"),
+    file: UploadFile = File(...)
+):
+    if not require_role(request, ("superadmin",)):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    if source_type not in ("loi", "strategie", "documentation"):
+        return JSONResponse({"error": "Nature de document invalide."}, status_code=400)
+    raw = await file.read()
+    if not raw or len(raw) > 15 * 1024 * 1024:
+        return JSONResponse({"error": "Fichier vide ou supérieur à 15 Mo."}, status_code=400)
+    try:
+        if file.filename and file.filename.lower().endswith(".pdf"):
+            from pypdf import PdfReader
+            import io
+            reader = PdfReader(io.BytesIO(raw))
+            pages = [(page.extract_text() or "").strip() for page in reader.pages]
+        else:
+            pages = [raw.decode("utf-8-sig").strip()]
+        pages = [p for p in pages if p]
+        if not pages:
+            return JSONResponse({"error": "Aucun texte exploitable trouvé dans ce fichier."}, status_code=400)
+        doc_id = store.add_document(title[:180], source_type, json.dumps(pages, ensure_ascii=False))
+        bot.reload_documents(load_admin_chunks())
+        return {"ok": True, "id": doc_id, "title": title, "pages": len(pages),
+                "message": "Document ajouté. Le chatbot web et WhatsApp utilisent maintenant la documentation actualisée."}
+    except Exception as exc:
+        print("Document import error:", str(exc)[:300])
+        return JSONResponse({"error": "Impossible de lire ce fichier. Pour un PDF scanné, un OCR sera nécessaire."}, status_code=400)
+
+@app.delete("/api/admin/documents/{document_id}")
+def delete_admin_document(document_id: int, request: Request):
+    if not require_role(request, ("superadmin",)):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    if not store.delete_document(document_id):
+        return JSONResponse({"error": "Document introuvable."}, status_code=404)
+    bot.reload_documents(load_admin_chunks())
+    return {"ok": True, "message": "Document supprimé et index du chatbot actualisé."}
