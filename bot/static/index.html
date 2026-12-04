@@ -3,45 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant du Code du numérique – RDC</title>
+<meta name="theme-color" content="#073b83">
+<meta name="description" content="Assistant numérique d'information sur le Code du numérique de la République démocratique du Congo.">
+<title>Assistant du Code du numérique | RDC</title>
 <style>
-  :root{--bg:#fff7ed;--card:#ffffff;--ink:#1f2937;--muted:#6b7280;--accent:#ea580c;--accent-ink:#ffffff;--user:#ffedd5;--line:#fed7aa}
-  @media (prefers-color-scheme: dark){:root{--bg:#1c1410;--card:#2a1f18;--ink:#f5efe9;--muted:#b8a999;--accent:#fb923c;--accent-ink:#1c1410;--user:#4a2e1b;--line:#5a3d28}}
-  *{box-sizing:border-box} html,body{height:100%;margin:0}
-  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
-  header{padding:14px 16px;border-bottom:1px solid var(--line)}
-  header h1{font-size:1.05rem;margin:0} header p{margin:2px 0 0;font-size:.82rem;color:var(--muted)}
-  #chat{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
-  .msg{max-width:88%;padding:10px 13px;border-radius:14px;line-height:1.45;font-size:.95rem;white-space:pre-wrap;word-wrap:break-word}
-  .bot{background:var(--card);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
-  .me{background:var(--user);align-self:flex-end;border-bottom-right-radius:4px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 8px}
-  .chip{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:7px 12px;font-size:.82rem;cursor:pointer}
-  form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
-  input{flex:1;padding:12px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1rem}
-  button.send{background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:0 20px;font-weight:600;font-size:1rem;cursor:pointer}
-  button:disabled{opacity:.5}
-  footer{padding:6px 14px 12px;font-size:.72rem;color:var(--muted);text-align:center}
+:root{color-scheme:light;--blue:#073b83;--blue-dark:#062b60;--blue-soft:#eaf1fb;--gold:#f2c230;--red:#ce2028;--ink:#17263b;--muted:#637187;--line:#dbe3ee;--surface:#fff;--page:#f3f6fa;--green:#198754}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--page);color:var(--ink);display:flex;flex-direction:column}
+.topline{height:5px;background:linear-gradient(90deg,var(--blue) 0 33.33%,var(--gold) 33.33% 66.66%,var(--red) 66.66%)}
+.govbar{background:var(--blue-dark);color:#fff;padding:9px 22px;font-size:.76rem;letter-spacing:.09em;text-transform:uppercase;text-align:center}
+header{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 3px 14px rgba(16,42,79,.06)}
+.header-inner{max-width:1180px;margin:auto;padding:18px 24px;display:flex;align-items:center;gap:18px}
+.brandmark{width:62px;height:62px;flex:0 0 62px;border-radius:50%;background:var(--blue);display:grid;place-items:center;border:3px solid #e7edf6;box-shadow:0 0 0 1px #cbd7e8}
+.brandmark svg{width:43px;height:43px}
+.brand-copy{min-width:0}
+.brand-kicker{font-size:.68rem;font-weight:700;letter-spacing:.12em;color:var(--blue);text-transform:uppercase;margin:0 0 5px}
+.brand-title{font-size:1.05rem;line-height:1.25;font-weight:700;text-transform:uppercase;color:#142d52;margin:0}
+.brand-sub{font-size:.76rem;color:var(--muted);margin:5px 0 0}
+.header-tag{margin-left:auto;border:1px solid #cbd8ea;background:#f7faff;color:var(--blue);padding:8px 12px;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:3px;white-space:nowrap}
+main{width:min(100% - 32px,1040px);margin:32px auto 28px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start;flex:1}
+.main-panel{min-width:0}
+.intro{background:linear-gradient(120deg,#073b83,#0b559f);color:#fff;padding:25px 28px;border-radius:5px 5px 0 0;position:relative;overflow:hidden}
+.intro:after{content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-65px;top:-105px;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 48px rgba(255,255,255,.025)}
+.eyebrow{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:#f8d66a;font-weight:700;margin:0 0 10px}
+.intro h1{font-size:clamp(1.45rem,3vw,2.15rem);line-height:1.18;margin:0 0 10px;max-width:650px}
+.intro p{font-size:.94rem;line-height:1.6;color:#e6eef9;max-width:660px;margin:0}
+.chat-card{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 5px 5px;box-shadow:0 10px 28px rgba(22,49,84,.07);overflow:hidden}
+.chat-heading{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chat-heading strong{font-size:.86rem;color:#19365f}
+.status{font-size:.72rem;color:var(--green);display:flex;align-items:center;gap:6px}
+.status:before{content:"";width:7px;height:7px;background:var(--green);border-radius:50%}
+#chat{height:390px;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:13px;background:#fbfcfe}
+.msg{max-width:88%;padding:12px 15px;border-radius:5px;line-height:1.55;font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#fff;border:1px solid #dfe6f0;align-self:flex-start;border-left:3px solid var(--blue)}
+.me{background:#eaf1fb;border:1px solid #d7e4f5;align-self:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:13px 16px 5px}
+.chip{border:1px solid #b9cbe2;color:var(--blue);background:#fff;border-radius:3px;padding:8px 11px;font-size:.78rem;line-height:1.35;cursor:pointer;text-align:left}
+.chip:hover{background:var(--blue-soft);border-color:var(--blue)}
+form{display:flex;gap:10px;padding:13px 16px 16px}
+input{min-width:0;flex:1;padding:13px 15px;border-radius:3px;border:1px solid #cbd5e1;background:#fff;color:var(--ink);font:inherit;font-size:.94rem;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(7,59,131,.1)}
+button.send{background:var(--blue);color:#fff;border:0;border-radius:3px;padding:0 22px;font-weight:700;font-size:.88rem;cursor:pointer}
+button.send:hover{background:var(--blue-dark)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.side-panel{display:flex;flex-direction:column;gap:14px}
+.info-card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:18px}
+.info-card h2{font-size:.88rem;color:#18365f;margin:0 0 11px;padding-bottom:9px;border-bottom:2px solid var(--gold)}
+.info-card p{font-size:.82rem;line-height:1.55;color:var(--muted);margin:0}
+.info-list{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.info-list li{display:flex;gap:10px;align-items:flex-start;font-size:.8rem;line-height:1.45;color:#35445a}
+.info-list b{display:block;color:#17365f;margin-bottom:2px}
+.info-icon{width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:.75rem}
+.legal-note{background:#fff9e7;border-left:3px solid var(--gold);padding:13px 14px;font-size:.75rem;line-height:1.5;color:#66531d}
+footer{background:#fff;border-top:1px solid var(--line);padding:17px 20px;text-align:center;color:#6b7788;font-size:.72rem;line-height:1.5}
+.footer-title{font-weight:700;color:#23436f;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+@media(max-width:820px){main{grid-template-columns:1fr;margin-top:20px}.side-panel{display:grid;grid-template-columns:1fr 1fr}.legal-note{grid-column:1/-1}}
+@media(max-width:560px){.govbar{font-size:.62rem;padding:8px 12px}.header-inner{padding:13px 16px;gap:12px}.brandmark{width:50px;height:50px;flex-basis:50px}.brandmark svg{width:35px;height:35px}.brand-title{font-size:.84rem}.brand-kicker{font-size:.58rem}.brand-sub{font-size:.68rem}.header-tag{display:none}main{width:calc(100% - 20px);margin:14px auto 20px}.intro{padding:21px 19px}.intro p{font-size:.85rem}#chat{height:52vh;min-height:300px;padding:15px 12px}.msg{max-width:94%;font-size:.87rem}.chips{padding:11px 12px 3px}.chip{font-size:.73rem}form{padding:10px 12px 13px;gap:7px}input{padding:12px 11px;font-size:.86rem}button.send{padding:0 14px;font-size:.82rem}.side-panel{grid-template-columns:1fr}.legal-note{grid-column:auto}}
 </style>
 </head>
 <body>
+<div class="topline" aria-hidden="true"></div>
+<div class="govbar">République démocratique du Congo <span aria-hidden="true">•</span> Le Gouvernement</div>
 <header>
-  <h1>Assistant du Code du numérique de la RDC</h1>
-  <p>Posez votre question. Je cite l'article ou la page.</p>
+  <div class="header-inner">
+    <div class="brandmark" role="img" aria-label="Symbole graphique du numérique et de l'intelligence artificielle">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M32 8c-10 0-17 7-17 16 0 5 2 8 5 11v8c0 3 2 5 5 5h14c3 0 5-2 5-5v-8c3-3 5-7 5-11C49 15 42 8 32 8Z" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M32 10v36M18 24h9l5 5 5-5h9M20 35h8l4-4 5 4h7M25 48v5m14-5v5M25 53h14" stroke="#f2c230" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="18" cy="24" r="2.4" fill="#fff"/><circle cx="46" cy="24" r="2.4" fill="#fff"/><circle cx="20" cy="35" r="2.4" fill="#fff"/><circle cx="44" cy="35" r="2.4" fill="#fff"/>
+        <path d="M32 3v5M10 15l5 4M54 15l-5 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-copy">
+      <p class="brand-kicker">République démocratique du Congo</p>
+      <p class="brand-title">Ministère de l’Économie Numérique</p>
+      <p class="brand-sub">Innovation • Souveraineté • Transformation numérique</p>
+    </div>
+    <div class="header-tag">Service d'information numérique</div>
+  </div>
 </header>
-<div id="chat" aria-live="polite"></div>
-<div class="chips" id="chips"></div>
-<form id="f">
-  <input id="q" autocomplete="off" placeholder="Votre question…" maxlength="600" aria-label="Votre question">
-  <button class="send" id="go" type="submit">Envoyer</button>
-</form>
-<footer>Information générale : ne remplace ni un avocat ni une décision de l'administration. Questions enregistrées de façon anonyme.</footer>
+<main>
+  <section class="main-panel" aria-label="Assistant du Code du numérique">
+    <div class="intro">
+      <p class="eyebrow">Portail d'information juridique et numérique</p>
+      <h1>Assistant du Code du numérique de la RDC</h1>
+      <p>Obtenez des explications accessibles sur le Code du numérique et les textes de référence liés à la transformation numérique en République démocratique du Congo.</p>
+    </div>
+    <div class="chat-card">
+      <div class="chat-heading"><strong>Échange avec l’assistant</strong><span class="status">Assistant disponible</span></div>
+      <div id="chat" aria-live="polite" aria-label="Conversation"></div>
+      <div class="chips" id="chips" aria-label="Questions suggérées"></div>
+      <form id="f">
+        <input id="q" autocomplete="off" placeholder="Saisissez votre question…" maxlength="600" aria-label="Votre question">
+        <button class="send" id="go" type="submit">Envoyer</button>
+      </form>
+    </div>
+  </section>
+  <aside class="side-panel" aria-label="Informations utiles">
+    <section class="info-card">
+      <h2>À propos du service</h2>
+      <p>Un outil d’orientation qui facilite la compréhension du Code du numérique et des ressources documentaires nationales relatives au numérique.</p>
+    </section>
+    <section class="info-card">
+      <h2>Comment l’utiliser ?</h2>
+      <ul class="info-list">
+        <li><span class="info-icon">1</span><span><b>Posez une question</b>Décrivez simplement votre besoin.</span></li>
+        <li><span class="info-icon">2</span><span><b>Consultez la réponse</b>L’assistant recherche les passages utiles.</span></li>
+        <li><span class="info-icon">3</span><span><b>Vérifiez la référence</b>Repérez l’article ou le document cité.</span></li>
+      </ul>
+    </section>
+    <div class="legal-note">Les réponses sont fournies à titre informatif. Elles ne remplacent ni un avis juridique, ni une décision officielle de l’administration.</div>
+  </aside>
+</main>
+<footer>
+  <div class="footer-title">Ministère de l’Économie Numérique — République démocratique du Congo</div>
+  <div>Assistant du Code du numérique • Information, orientation et accès aux textes de référence</div>
+</footer>
 <script>
 const chat = document.getElementById('chat'), q = document.getElementById('q'), go = document.getElementById('go');
 let sid; try { sid = localStorage.getItem('sid'); if(!sid){ sid = (crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)); localStorage.setItem('sid', sid);} } catch(e){ sid = String(Math.random()).slice(2); }
 function add(text, who){
   const d = document.createElement('div'); d.className = 'msg ' + who;
-  // gras WhatsApp *texte* -> <strong>, après échappement
   const esc = text.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   d.innerHTML = esc.replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>').replace(/_([^_\n]+)_/g, '<em>$1</em>');
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
@@ -49,7 +132,7 @@ function add(text, who){
 async function ask(text){
   if(!text.trim()) return;
   add(text, 'me'); q.value = ''; go.disabled = true;
-  const wait = add('…', 'bot');
+  const wait = add('Recherche des références…', 'bot');
   try{
     const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message:text, session_id:sid})});
     const j = await r.json(); wait.remove(); add(j.reply || 'Erreur, réessayez.', 'bot');
