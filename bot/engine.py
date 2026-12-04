@@ -106,8 +106,9 @@ def _analyzer(text: str):
 
 
 class Corpus:
-    def __init__(self, path: Path = CORPUS_PATH):
+    def __init__(self, path: Path = CORPUS_PATH, extra_chunks=None):
         self.chunks = [json.loads(l) for l in open(path, encoding="utf-8")]
+        self.chunks.extend(extra_chunks or [])
         docs = [f"{c.get('livre','')} {c.get('titre','')} {c.get('chapitre','')} "
                 f"{c.get('section','')} {c['texte']}" for c in self.chunks]
         self.vec = TfidfVectorizer(analyzer=_analyzer, sublinear_tf=True)
@@ -136,7 +137,9 @@ SRC_LABEL = {"code": "Code du numérique", "psen": "PSEN", "snd": "SND", "snia":
 def ref_of(c: dict) -> str:
     if c["source"] == "code":
         return f"Code du numérique, art. {c['article']}"
-    return f"{SRC_LABEL[c['source']]}, p. {c['page']}"
+    if c["source"] in SRC_LABEL:
+        return f"{SRC_LABEL[c['source']]}, p. {c['page']}"
+    return f"{c.get('document', 'Documentation administrative')}, p. {c.get('page', 1)}"
 
 
 def format_context(hits) -> str:
@@ -145,9 +148,15 @@ def format_context(hits) -> str:
         if c["source"] == "code":
             where = " > ".join(x for x in (c.get("livre"), c.get("titre"), c.get("chapitre")) if x)
             nature = "TEXTE DE LOI (obligatoire)"
-        else:
-            where = c["document"]
+        elif c.get("type_source") == "loi":
+            where = c.get("document", "Texte légal")
+            nature = "TEXTE DE LOI (obligatoire)"
+        elif c.get("type_source") == "strategie":
+            where = c.get("document", "Document stratégique")
             nature = "DOCUMENT DE STRATÉGIE / PROJET (orientation, pas une obligation légale)"
+        else:
+            where = c.get("document", "Documentation administrative")
+            nature = "DOCUMENT AJOUTÉ PAR L'ADMINISTRATION (nature juridique à vérifier)"
         blocks.append(f"[PASSAGE {n}] {ref_of(c)} — {nature}\nContexte : {where}\n{c['texte']}")
     return "\n\n".join(blocks)
 
@@ -181,9 +190,15 @@ def citations_ok(text: str, hits) -> bool:
 
 # ----------------------------------------------------------------- pipeline
 class Bot:
-    def __init__(self, llm=None, corpus: Corpus | None = None):
-        self.corpus = corpus or Corpus()
+    def __init__(self, llm=None, corpus: Corpus | None = None, extra_chunks=None):
+        self.extra_chunks = extra_chunks or []
+        self.corpus = corpus or Corpus(extra_chunks=self.extra_chunks)
         self.llm = llm or AnthropicLlm()
+
+    def reload_documents(self, extra_chunks):
+        """Reconstruit l'index documentaire partagé par le web et WhatsApp."""
+        self.extra_chunks = extra_chunks or []
+        self.corpus = Corpus(extra_chunks=self.extra_chunks)
 
     def _rewrite(self, question: str, history):
         """Retourne (texte de recherche enrichi, question pertinente ?)."""
