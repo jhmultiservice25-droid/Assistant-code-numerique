@@ -185,6 +185,9 @@ def cited_articles(text: str):
 
 def citations_ok(text: str, hits) -> bool:
     allowed = {c["article"].split()[0] for c, _ in hits if c["source"] == "code"}
+    for chunk, _ in hits:
+        if chunk.get("type_source") == "loi" and chunk.get("source") != "code":
+            allowed.update(re.findall(r"\\bArticle\\s+(\\d+)", chunk.get("texte", ""), re.I))
     return cited_articles(text) <= allowed
 
 
