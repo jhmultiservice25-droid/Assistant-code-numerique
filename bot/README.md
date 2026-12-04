@@ -48,10 +48,10 @@ Comptez 2 à 4 heures la première fois. Les écrans de Meta, GitHub et Render c
 Dans *API Setup* → *Ajouter un numéro de téléphone*. Le numéro **ne doit pas être actif dans l'application WhatsApp** (ni WhatsApp Business app). Meta valide aussi le nom d'affichage ; la vérification de l'entreprise (au nom de l'institution) prend plus de temps et augmente les limites. Les limites et règles exactes se lisent dans la console Meta.
 
 ## Le jour du festival
-- **Écran de projection** : ouvrez `https://xxxx.onrender.com/live?key=VOTRE_ADMIN_KEY` en plein écran. Les questions du public (WhatsApp et web) apparaissent en direct. Prévenez le public que les questions sont affichées.
+- **Écran de projection** : ouvrez `https://xxxx.onrender.com/live` en plein écran. La page vous demandera la valeur de `ADMIN_KEY` ; saisissez-la dans la fenêtre d'authentification. La clé n'est plus placée dans l'URL. Les questions du public (WhatsApp et web) apparaissent en direct. Prévenez le public que les questions sont affichées.
 - **QR code** : créez-le avec n'importe quel générateur, pour l'adresse `https://wa.me/NUMERO?text=Bonjour` (numéro au format international, sans « + »). Ajoutez aussi le QR de la page web.
 - **Plan B** : vidéo enregistrée de la démo, et la page web si WhatsApp tombe.
-- **Après chaque journée** : `…/admin/questions?key=VOTRE_ADMIN_KEY&only=not_found` liste les questions sans réponse : c'est la liste de ce qu'il faut améliorer.
+- **Après chaque journée** : pour consulter les questions sans réponse, utilisez un client HTTP qui permet d'ajouter l'en-tête `Authorization`. Exemple avec `curl` : `curl -H "Authorization: Bearer VOTRE_ADMIN_KEY" "https://xxxx.onrender.com/admin/questions?only=not_found"`. Ne mettez jamais la clé dans l'URL, dans un document public ou dans un dépôt GitHub.
 
 ## À savoir
 - Le bot répond **uniquement** à partir des 4 documents. Seul le **Code** est une loi ; le PSEN et la SNIA sont présentés comme *stratégies/projets* (« orientation, pas une obligation ») et le bot le dit.
