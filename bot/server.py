@@ -324,6 +324,53 @@ async def add_admin_document(
         print("Document import error:", str(exc)[:300])
         return JSONResponse({"error": "Impossible de lire ce fichier. Pour un PDF scanné, un OCR sera nécessaire."}, status_code=400)
 
+@app.get("/api/admin/documents/{document_id}")
+def get_admin_document(document_id: int, request: Request):
+    if not require_role(request, ("superadmin",)):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    doc = store.get_document(document_id)
+    if not doc:
+        return JSONResponse({"error": "Document introuvable."}, status_code=404)
+    try:
+        pages = json.loads(doc["content"])
+    except (TypeError, json.JSONDecodeError):
+        pages = [doc["content"]]
+    return {"id": doc["id"], "title": doc["title"], "source_type": doc["source_type"],
+            "content": "\\n\\n".join(pages)}
+
+@app.put("/api/admin/documents/{document_id}")
+async def update_admin_document(
+    document_id: int,
+    request: Request,
+    title: str = Form(...),
+    source_type: str = Form("documentation"),
+    file: UploadFile = File(...)
+):
+    if not require_role(request, ("superadmin",)):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    if source_type not in ("loi", "strategie", "documentation"):
+        return JSONResponse({"error": "Nature de document invalide."}, status_code=400)
+    raw = await file.read()
+    if not raw or len(raw) > 15 * 1024 * 1024:
+        return JSONResponse({"error": "Fichier vide ou supérieur à 15 Mo."}, status_code=400)
+    try:
+        if file.filename and file.filename.lower().endswith(".pdf"):
+            from pypdf import PdfReader
+            import io
+            pages = [(page.extract_text() or "").strip() for page in PdfReader(io.BytesIO(raw)).pages]
+        else:
+            pages = [raw.decode("utf-8-sig").strip()]
+        pages = [p for p in pages if p]
+        if not pages:
+            return JSONResponse({"error": "Aucun texte exploitable trouvé dans ce fichier."}, status_code=400)
+        if not store.update_document(document_id, title[:180], source_type, json.dumps(pages, ensure_ascii=False)):
+            return JSONResponse({"error": "Document introuvable."}, status_code=404)
+        bot.reload_documents(load_admin_chunks())
+        return {"ok": True, "message": "Document remplacé et chatbot actualisé sur le web et WhatsApp."}
+    except Exception as exc:
+        print("Document update error:", str(exc)[:300])
+        return JSONResponse({"error": "Impossible de lire ce fichier. Pour un PDF scanné, un OCR sera nécessaire."}, status_code=400)
+
 @app.delete("/api/admin/documents/{document_id}")
 def delete_admin_document(document_id: int, request: Request):
     if not require_role(request, ("superadmin",)):
