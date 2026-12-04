@@ -4,7 +4,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(os.environ.get("ADMIN_DB_PATH", "/var/data/admin.db"))
+DB_PATH = Path(os.environ.get("ADMIN_DB_PATH", Path(__file__).parent / "data" / "admin.db"))
 DEFAULT_INTERFACE = {
     "title": "Assistant du Code du numérique de la RDC",
     "subtitle": "Obtenez des explications accessibles sur le Code du numérique et les textes de référence liés à la transformation numérique en République démocratique du Congo.",
