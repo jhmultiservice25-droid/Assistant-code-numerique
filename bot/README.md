@@ -64,7 +64,7 @@ Dans *API Setup* → *Ajouter un numéro de téléphone*. Le numéro **ne doit p
 
 Le tableau de bord est accessible à `/admin`.
 
-- **Superadmin** : ajoute et supprime les documents PDF/TXT de la base documentaire. Après chaque modification, le moteur de recherche documentaire est reconstruit immédiatement ; le chatbot du site et le webhook WhatsApp utilisent le même index.
+- **Superadmin** : ajoute, remplace et supprime les documents PDF/TXT de la base documentaire. Après chaque modification, le moteur de recherche documentaire est reconstruit immédiatement ; le chatbot du site et le webhook WhatsApp utilisent le même index.
 - **Admin** : consulte les statistiques de visiteurs et modifie les textes de l'interface publique. Il ne peut ni ajouter ni supprimer de documents.
 - Les mots de passe ne sont jamais enregistrés en clair. Les variables `SUPERADMIN_PASSWORD_HASH` et `ADMIN_PASSWORD_HASH` contiennent des empreintes PBKDF2-SHA256 (600 000 itérations). Les sessions sont signées par `SESSION_SECRET` et stockées dans un cookie HttpOnly, Secure et SameSite=Strict.
 - Les visiteurs sont comptés par identifiant aléatoire anonyme ; aucune adresse IP n'est enregistrée par cette fonctionnalité.
