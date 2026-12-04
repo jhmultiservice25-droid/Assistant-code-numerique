@@ -3,72 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Écran live – Assistant Code du numérique</title>
+<meta name="theme-color" content="#073b83">
+<title>Questions en direct | Assistant du Code du numérique</title>
 <style>
-  :root{--bg:#1c1410;--card:#2a1f18;--ink:#fff7ed;--muted:#c9b8a6;--accent:#fb923c;--line:#5a3d28}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:3vh 4vw;min-height:100vh}
-  h1{font-size:clamp(1.2rem,2.4vw,2rem);margin:0 0 .3em;color:var(--accent)} .sub{color:var(--muted);font-size:clamp(.9rem,1.5vw,1.2rem);margin-bottom:2vh}
-  .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2vh 2vw;margin-bottom:2vh}
-  .q{font-weight:700;font-size:clamp(1.1rem,2.2vw,2rem);margin-bottom:.5em} .a{font-size:clamp(1rem,1.9vw,1.7rem);line-height:1.4;white-space:pre-wrap}
-  .tag{font-size:.8rem;color:var(--muted);margin-top:.6em} .empty{color:var(--muted);font-size:1.4rem}
-  .error{color:#fca5a5;font-size:1rem;margin:1rem 0}
+:root{--blue:#073b83;--blue-dark:#062b60;--gold:#f2c230;--red:#ce2028;--ink:#17263b;--muted:#637187;--line:#dbe3ee;--surface:#fff;--page:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+.topline{height:6px;background:linear-gradient(90deg,var(--blue) 0 33.33%,var(--gold) 33.33% 66.66%,var(--red) 66.66%)}
+.govbar{background:var(--blue-dark);color:#fff;padding:10px 20px;text-align:center;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 4vw;display:flex;align-items:center;gap:15px}
+.brandmark{width:52px;height:52px;flex:0 0 52px;border-radius:50%;background:var(--blue);display:grid;place-items:center;border:3px solid #e7edf6}
+.brandmark svg{width:37px;height:37px}
+.brand-kicker{font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin:0 0 4px}
+.brand-title{font-size:.96rem;font-weight:700;text-transform:uppercase;color:#142d52;margin:0}
+.brand-sub{font-size:.74rem;color:var(--muted);margin:4px 0 0}
+.header-label{margin-left:auto;color:var(--blue);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid #cbd8ea;padding:8px 11px}
+main{max-width:1500px;margin:auto;padding:3vh 4vw 4vh}
+.eyebrow{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:#8a6810;font-weight:700;margin:0 0 9px}
+h1{font-size:clamp(1.4rem,2.5vw,2.2rem);color:var(--blue-dark);margin:0 0 7px}
+.sub{color:var(--muted);font-size:clamp(.85rem,1.15vw,1rem);margin:0 0 18px;line-height:1.5}
+.status{color:#8a6810;font-size:.85rem;margin:0 0 18px;min-height:1.2em}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.item{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:4px;padding:20px 22px;box-shadow:0 5px 18px rgba(22,49,84,.06)}
+.q{font-weight:700;font-size:clamp(1rem,1.65vw,1.55rem);color:var(--blue-dark);line-height:1.35;margin-bottom:13px}
+.a{font-size:clamp(.92rem,1.3vw,1.2rem);line-height:1.55;white-space:pre-wrap;color:#26364b}
+.tag{font-size:.7rem;color:#7a8797;margin-top:14px;padding-top:10px;border-top:1px solid #e8edf3;text-transform:uppercase;letter-spacing:.06em}
+.empty{grid-column:1/-1;background:#fff;border:1px dashed #c7d3e2;padding:38px;text-align:center;color:var(--muted);font-size:1.05rem}
+footer{border-top:1px solid var(--line);background:#fff;text-align:center;padding:14px;color:#718096;font-size:.7rem;line-height:1.5}
+@media(max-width:760px){header{padding:14px 16px}.header-label{display:none}main{padding:22px 15px}#list{grid-template-columns:1fr}.item{padding:17px}.empty{padding:25px}}
 </style>
 </head>
 <body>
-<h1>Posez votre question à l'assistant du Code du numérique</h1>
-<div class="sub" id="cta">Scannez le QR code ou écrivez sur WhatsApp — les questions s'affichent ici en direct.</div>
-<div id="status" class="sub"></div>
-<div id="list"><div class="empty">En attente de la première question…</div></div>
+<div class="topline" aria-hidden="true"></div>
+<div class="govbar">République démocratique du Congo • Le Gouvernement</div>
+<header>
+  <div class="brandmark" role="img" aria-label="Symbole graphique du numérique et de l'intelligence artificielle">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M32 8c-10 0-17 7-17 16 0 5 2 8 5 11v8c0 3 2 5 5 5h14c3 0 5-2 5-5v-8c3-3 5-7 5-11C49 15 42 8 32 8Z" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M32 10v36M18 24h9l5 5 5-5h9M20 35h8l4-4 5 4h7M25 48v5m14-5v5M25 53h14" stroke="#f2c230" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="18" cy="24" r="2.4" fill="#fff"/><circle cx="46" cy="24" r="2.4" fill="#fff"/><circle cx="20" cy="35" r="2.4" fill="#fff"/><circle cx="44" cy="35" r="2.4" fill="#fff"/>
+    </svg>
+  </div>
+  <div><p class="brand-kicker">République démocratique du Congo</p><p class="brand-title">Ministère de l’Économie Numérique</p><p class="brand-sub">Assistant du Code du numérique • Questions du public</p></div>
+  <div class="header-label">Affichage institutionnel</div>
+</header>
+<main>
+  <p class="eyebrow">Espace de projection et de suivi</p>
+  <h1>Questions posées à l’assistant</h1>
+  <div class="sub" id="cta">Les questions reçues sur le site et via WhatsApp apparaîtront ici en direct.</div>
+  <div id="status" class="status"></div>
+  <div id="list"><div class="empty">En attente de la première question…</div></div>
+</main>
+<footer><strong>Ministère de l’Économie Numérique — République démocratique du Congo</strong><br>Écran de suivi réservé à l’administration • Les questions sont affichées à des fins d’information.</footer>
 <script>
 const list = document.getElementById('list');
 const status = document.getElementById('status');
 let last = '';
 let adminToken = sessionStorage.getItem('codeNumeriqueAdminToken') || '';
-
 function esc(t){return String(t ?? '').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
-
 function askForToken(){
   const token = window.prompt("Accès administrateur : entrez la clé ADMIN_KEY.");
-  if (!token) {
-    status.textContent = "Authentification requise pour afficher les questions.";
-    return false;
-  }
+  if (!token) { status.textContent = "Authentification requise pour afficher les questions."; return false; }
   adminToken = token.trim();
   sessionStorage.setItem('codeNumeriqueAdminToken', adminToken);
   return Boolean(adminToken);
 }
-
 async function tick(){
   if (!adminToken && !askForToken()) return;
   try{
-    const r = await fetch('/api/live?n=4', {
-      headers: { 'Authorization': 'Bearer ' + adminToken },
-      cache: 'no-store'
-    });
+    const r = await fetch('/api/live?n=4', {headers:{'Authorization':'Bearer '+adminToken},cache:'no-store'});
     if (r.status === 403) {
-      sessionStorage.removeItem('codeNumeriqueAdminToken');
-      adminToken = '';
-      status.textContent = "Clé refusée. Rechargez la page pour réessayer.";
-      return;
+      sessionStorage.removeItem('codeNumeriqueAdminToken'); adminToken = '';
+      status.textContent = "Clé refusée. Rechargez la page pour réessayer."; return;
     }
-    if (!r.ok) {
-      status.textContent = "Impossible de charger les questions (erreur " + r.status + ").";
-      return;
-    }
+    if (!r.ok) { status.textContent = "Impossible de charger les questions (erreur "+r.status+")."; return; }
     status.textContent = '';
     const rows = (await r.json()).reverse();
     const sig = JSON.stringify(rows);
     if(sig === last) return;
     last = sig;
-    list.innerHTML = rows.length ? rows.map(x => '<div class="item"><div class="q">❓ ' + esc(x.q) + '</div><div class="a">' +
-      esc(x.a).replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>') + '</div><div class="tag">' + (x.channel==='whatsapp'?'via WhatsApp':'via le web') + '</div></div>').join('') :
-      '<div class="empty">En attente de la première question…</div>';
-  }catch(e){
-    status.textContent = "Connexion interrompue. Nouvelle tentative automatique…";
-  }
+    list.innerHTML = rows.length ? rows.map(x => '<article class="item"><div class="q">❓ '+esc(x.q)+'</div><div class="a">'+esc(x.a).replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>')+'</div><div class="tag">'+(x.channel==='whatsapp'?'Reçu via WhatsApp':'Reçu via le site web')+'</div></article>').join('') : '<div class="empty">En attente de la première question…</div>';
+  }catch(e){status.textContent="Connexion interrompue. Nouvelle tentative automatique…";}
 }
 tick();
-setInterval(tick, 3000);
+setInterval(tick,3000);
 </script>
 </body>
 </html>
