@@ -35,5 +35,7 @@ services:
         sync: false
       - key: ADMIN_PASSWORD_HASH
         sync: false
+      - key: ADMIN_DB_PATH
+        value: /var/data/admin.db
       - key: USER_SALT
         generateValue: true
