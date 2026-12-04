@@ -62,6 +62,18 @@ class AdminStore:
                              (title, source_type, content))
             return cur.lastrowid
 
+    def update_document(self, document_id, title, source_type, content):
+        with self.session() as db:
+            cur = db.execute("UPDATE documents SET title=?, source_type=?, content=? WHERE id=?",
+                             (title, source_type, content, document_id))
+            return cur.rowcount > 0
+
+    def get_document(self, document_id):
+        with self.session() as db:
+            row = db.execute("SELECT id,title,source_type,content FROM documents WHERE id=?",
+                             (document_id,)).fetchone()
+            return dict(row) if row else None
+
     def delete_document(self, document_id):
         with self.session() as db:
             cur = db.execute("DELETE FROM documents WHERE id=?", (document_id,))
