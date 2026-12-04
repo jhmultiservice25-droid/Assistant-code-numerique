@@ -56,8 +56,11 @@ dedupe = handlers.Dedupe()
 
 def admin_ok(request: Request) -> bool:
     """Accepte une session à rôle valide ou, temporairement, l'ancienne clé Bearer."""
-    if current_admin(request):
+    user = current_admin(request)
+    # Les questions détaillées et l'écran de projection sont réservés au Superadmin.
+    if user and user.get("role") == "superadmin":
         return True
+    # Compatibilité temporaire avec l'ancienne clé maître ; à retirer après migration.
     if not ADMIN_KEY:
         return False
     authorization = request.headers.get("Authorization", "")
