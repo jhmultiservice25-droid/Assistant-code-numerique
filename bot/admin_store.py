@@ -2,6 +2,7 @@
 import hashlib
 import os
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("ADMIN_DB_PATH", Path(__file__).parent / "data" / "admin.db"))
@@ -16,7 +17,7 @@ class AdminStore:
     def __init__(self, path=DB_PATH):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as db:
+        with self.session() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS documents (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,6 +43,18 @@ class AdminStore:
         db = sqlite3.connect(self.path, timeout=15)
         db.row_factory = sqlite3.Row
         return db
+
+    @contextmanager
+    def session(self):
+        db = self.connect()
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def add_document(self, title, source_type, content):
         with self.connect() as db:
