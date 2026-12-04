@@ -103,6 +103,12 @@ def index():
     return FileResponse(HERE / "static" / "index.html")
 
 
+@app.get("/assets/logo-ministere.svg")
+def ministry_logo():
+    """Logo officiel du Ministère de l'Économie Numérique."""
+    return FileResponse(HERE / "static" / "logo-ministere.svg", media_type="image/svg+xml")
+
+
 @app.get("/live")
 def live_page():
     # La page ne contient aucun secret ; les données restent protégées par /api/live.
