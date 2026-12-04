@@ -231,6 +231,9 @@ def admin_page():
 def admin_login(body: AdminLogin, request: Request, response: Response):
     if not SESSION_SECRET:
         return JSONResponse({"error": "Authentification non configurée sur le serveur."}, status_code=503)
+    remote = request.client.host if request.client else "unknown"
+    if not admin_login_throttle.allow(remote):
+        return JSONResponse({"error": "Trop de tentatives. Réessayez dans cinq minutes."}, status_code=429)
     accounts = [
         ("superadmin", os.environ.get("SUPERADMIN_USERNAME", ""), os.environ.get("SUPERADMIN_PASSWORD_HASH", "")),
         ("admin", os.environ.get("ADMIN_USERNAME", ""), os.environ.get("ADMIN_PASSWORD_HASH", ""))
