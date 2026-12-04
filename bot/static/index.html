@@ -119,6 +119,8 @@ async function loadPublicInterface(){
     if(cfg.subtitle)document.getElementById('public-subtitle').textContent=cfg.subtitle;
     if(cfg.about)document.getElementById('public-about').textContent=cfg.about;
     if(cfg.disclaimer)document.getElementById('public-disclaimer').textContent=cfg.disclaimer;
+    if(cfg.primary_color){document.documentElement.style.setProperty('--blue',cfg.primary_color);document.documentElement.style.setProperty('--blue-dark',cfg.primary_color)}
+    if(cfg.accent_color)document.documentElement.style.setProperty('--gold',cfg.accent_color);
   }catch(e){}
 }
 function recordVisitor(){
