@@ -19,13 +19,16 @@ TOO_FAST = "Vous écrivez très vite 🙂 Patientez quelques secondes puis renvo
 
 # ---------------------------------------------------------------- sécurité / robustesse
 def verify_signature(body: bytes, header: str | None, app_secret: str | None) -> bool:
-    """Vérifie la signature X-Hub-Signature-256 envoyée par Meta (si APP_SECRET est défini)."""
-    if not app_secret:
-        return True
-    if not header or not header.startswith("sha256="):
+    """Vérifie la signature X-Hub-Signature-256 envoyée par Meta.
+
+    Refuse par défaut si APP_SECRET est absent : un webhook non authentifié
+    ne doit jamais être accepté en production.
+    """
+    if not app_secret or not header or not header.startswith("sha256="):
         return False
+    supplied = header.split("=", 1)[1]
     expected = hmac.new(app_secret.encode(), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header.split("=", 1)[1])
+    return hmac.compare_digest(expected, supplied)
 
 
 def user_key(identifier: str) -> str:
