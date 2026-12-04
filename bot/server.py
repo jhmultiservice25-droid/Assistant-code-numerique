@@ -173,7 +173,8 @@ def health():
 # ------------------------------------------------------------------ Accès administratifs à deux rôles
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
 SESSION_COOKIE = "code_numerique_admin"
-SESSION_TTL = 8 * 60 * 60\nadmin_login_throttle = handlers.Throttle(limit=5, window=300)
+SESSION_TTL = 8 * 60 * 60
+admin_login_throttle = handlers.Throttle(limit=5, window=300)
 
 def verify_password(password: str, encoded: str) -> bool:
     try:
